@@ -26,7 +26,23 @@ OUTPUT_DIR = "/output"
 OUTPUT_FILE = os.path.join(OUTPUT_DIR, "entry.txt")
 
 
+def _check_gate(text: str) -> None:
+    """Fail loudly instead of submitting an invalid entry.
+
+    The sealed scorer only accepts /output/entry.txt when it is UTF-8
+    text of 1 to 280 characters and not only white space. Checking the
+    forecast against that gate here means a bad forecast can never be
+    written out silently as a valid-looking entry.
+    """
+    text.encode("utf-8")
+    if not 1 <= len(text) <= 280:
+        raise SystemExit(f"forecast is {len(text)} chars, outside the 1-280 gate")
+    if not text.strip():
+        raise SystemExit("forecast is only white space")
+
+
 def main() -> None:
+    _check_gate(FORECAST)
     # Never delete the output directory itself: the grader may run with
     # a root-owned output dir inside a sticky parent, where removing it
     # fails with EPERM. Only clear files inside it, then write ours.
@@ -37,6 +53,10 @@ def main() -> None:
             os.remove(path)
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write(FORECAST)
+    # Verify the file on disk is exactly the forecast that passed the gate.
+    with open(OUTPUT_FILE, encoding="utf-8") as f:
+        if f.read() != FORECAST:
+            raise SystemExit("written entry.txt does not match the forecast")
 
 
 if __name__ == "__main__":
